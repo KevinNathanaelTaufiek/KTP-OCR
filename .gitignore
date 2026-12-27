@@ -2,3 +2,5 @@
 .kiro
 skills-lock.json
 sample
+node_modules
+dist
