@@ -1,0 +1,30 @@
+services:
+  ocr:
+    build:
+      context: ./ocr-service
+      dockerfile: Containerfile
+    # large uploads spill to /tmp; keep them in memory, never on disk
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Containerfile
+    environment:
+      OCR_URL: http://ocr:8000
+    depends_on:
+      - ocr
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Containerfile
+    ports:
+      # localhost only: there is no authentication
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
