@@ -11,8 +11,11 @@ Indonesian identity card. Only the front side is in scope.
 One printed value on the KTP, such as `nik` or `nama`. A field that cannot be read is `null`; it is never guessed.
 _Avoid_: attribute, entity
 
+**OCR Engine**:
+The library that reads text from an image inside the OCR Service: RapidOCR (default), Tesseract, or PaddleOCR. The user picks one per request. Only RapidOCR is implemented today.
+
 **OCR Line**:
-One piece of text detected by RapidOCR, with its bounding box and score. A label and its value may be one line or two.
+One piece of text detected by an OCR Engine, with its bounding box and score. A label and its value may be one line or two.
 _Avoid_: token, word
 
 **Label**:
@@ -25,8 +28,8 @@ Turns the OCR Lines of one document type into fields. Lives in the OCR Service.
 A kind of card or document with its own endpoint and Parser. KTP is the only one today.
 
 **OCR Service**:
-Runs RapidOCR and the Parser, and returns fields. Stateless.
-_Avoid_: model, engine
+Runs an OCR Engine and the Parser, and returns fields. Stateless.
+_Avoid_: model, engine (an OCR Engine is only one part of it)
 
 **Backend**:
 The public API. Validates uploads and owns pre- and post-processing. Does not parse.
