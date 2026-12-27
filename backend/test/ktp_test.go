@@ -1,4 +1,4 @@
-package main
+package test
 
 import (
 	"bytes"
@@ -10,6 +10,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"ktp-backend/internal/config"
+	"ktp-backend/internal/gateway/ocr"
+	"ktp-backend/internal/model"
 )
 
 func testPNG(t *testing.T) []byte {
@@ -64,7 +68,7 @@ func wantError(t *testing.T, w *httptest.ResponseRecorder, status int, code stri
 
 func TestHealthz(t *testing.T) {
 	w := httptest.NewRecorder()
-	newHandler("", nil).ServeHTTP(w, httptest.NewRequest("GET", "/healthz", nil))
+	config.Bootstrap("", nil).ServeHTTP(w, httptest.NewRequest("GET", "/healthz", nil))
 	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"status":"ok"}` {
 		t.Errorf("got %d %s", w.Code, w.Body)
 	}
@@ -77,7 +81,7 @@ func TestPassThrough(t *testing.T) {
 		422: `{"error":{"code":"KTP_UNREADABLE","message":"KTP tidak terbaca"}}`,
 	} {
 		s := fakeOCR(t, img, status, body)
-		w := upload(newHandler(s.URL, newClient()), "image", img)
+		w := upload(config.Bootstrap(s.URL, ocr.NewClient()), "image", img)
 		if w.Code != status || w.Body.String() != body || w.Header().Get("Content-Type") != "application/json" {
 			t.Errorf("got %d %s", w.Code, w.Body)
 		}
@@ -85,12 +89,12 @@ func TestPassThrough(t *testing.T) {
 }
 
 func TestRejected(t *testing.T) {
-	h := newHandler("http://unused.invalid", newClient())
+	h := config.Bootstrap("http://unused.invalid", ocr.NewClient())
 	wantError(t, upload(h, "photo", testPNG(t)), 400, "MISSING_FILE")
 	wantError(t, upload(h, "image", []byte("GIF89a")), 415, "UNSUPPORTED_TYPE")
 	// Over the file limit but under the body limit, then over the body limit.
-	wantError(t, upload(h, "image", make([]byte, maxFile+1)), 413, "FILE_TOO_LARGE")
-	wantError(t, upload(h, "image", make([]byte, maxFile+128<<10)), 413, "FILE_TOO_LARGE")
+	wantError(t, upload(h, "image", make([]byte, model.MaxFile+1)), 413, "FILE_TOO_LARGE")
+	wantError(t, upload(h, "image", make([]byte, model.MaxFile+128<<10)), 413, "FILE_TOO_LARGE")
 
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/ktp", strings.NewReader("x")))
@@ -101,7 +105,7 @@ func TestRejected(t *testing.T) {
 func TestClientLocalhost(t *testing.T) {
 	s := httptest.NewServer(http.NotFoundHandler())
 	defer s.Close()
-	c := newClient()
+	c := ocr.NewClient()
 	for range 20 {
 		res, err := c.Get(strings.Replace(s.URL, "127.0.0.1", "localhost", 1))
 		if err != nil {
@@ -114,7 +118,7 @@ func TestClientLocalhost(t *testing.T) {
 func TestOCRUnavailable(t *testing.T) {
 	img := testPNG(t)
 	s := fakeOCR(t, img, 500, "boom")
-	wantError(t, upload(newHandler(s.URL, newClient()), "image", img), 502, "OCR_UNAVAILABLE")
+	wantError(t, upload(config.Bootstrap(s.URL, ocr.NewClient()), "image", img), 502, "OCR_UNAVAILABLE")
 	s.Close()
-	wantError(t, upload(newHandler(s.URL, newClient()), "image", img), 502, "OCR_UNAVAILABLE")
+	wantError(t, upload(config.Bootstrap(s.URL, ocr.NewClient()), "image", img), 502, "OCR_UNAVAILABLE")
 }

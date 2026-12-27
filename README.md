@@ -86,7 +86,7 @@ py -3.13 -m venv .venv
 
 ```powershell
 cd backend
-go run .
+go run ./cmd/web
 ```
 
 **Frontend** (port 5173, proxies `/api` to the backend):

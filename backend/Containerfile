@@ -1,7 +1,7 @@
 FROM docker.io/library/golang:1.27 AS build
 WORKDIR /src
 COPY . .
-RUN CGO_ENABLED=0 go build -o /backend .
+RUN CGO_ENABLED=0 go build -o /backend ./cmd/web
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /backend /backend
