@@ -2,8 +2,6 @@
 
 Paste or upload a photo of an Indonesian KTP and get its data as JSON.
 
-> **Status:** the services are not implemented yet. See the [GitHub issues](https://github.com/KevinNathanaelTaufiek/KTP-OCP/issues). The steps below describe how they will run.
-
 ```
 Browser -> frontend (Preact, nginx) -> backend (Go) -> ocr (Python, RapidOCR)
 ```
